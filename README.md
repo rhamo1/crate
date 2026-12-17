@@ -15,11 +15,12 @@ O Crate só lê os seus arquivos. Nada é movido, renomeado ou apagado; a única
 
 ### Mac
 
-1. Instale o [Node.js LTS](https://nodejs.org) (é um instalador normal).
-2. Baixe esta pasta (botão verde "Code" → "Download ZIP" no GitHub) e descompacte.
-3. Dê dois cliques em `Abrir Crate.command`. Se o Mac bloquear, clique com o botão direito → "Abrir".
+![Passo a passo para instalar no Mac](docs/instalar-mac.gif)
 
-A primeira vez demora alguns minutos porque baixa as dependências.
+- **Jeito fácil:** na página [Releases](../../releases/latest), baixe o `Crate-…-mac.dmg`, abra e arraste o Crate para a pasta Aplicativos. O mesmo arquivo serve para Mac com chip Apple e para Mac Intel. Na primeira vez o Mac mostra um aviso dizendo que não pôde verificar o app: clique em "OK", vá em Ajustes do Sistema → Privacidade e Segurança e clique em "Abrir Mesmo Assim".
+- **Pelo código (terminal):** instale o [Node.js LTS](https://nodejs.org), baixe esta pasta (botão verde "Code" → "Download ZIP" no GitHub), descompacte e dê dois cliques em `Abrir Crate.command`, ou rode `./run.sh` no terminal dentro da pasta. A primeira vez demora alguns minutos porque baixa as dependências.
+
+Nos dois jeitos o Mac precisa ter o macOS 12 (Monterey) ou mais novo.
 
 ### Linux
 
@@ -54,7 +55,7 @@ A primeira vez demora alguns minutos porque baixa as dependências.
 
 O índice, os favoritos e as tags ficam em um arquivo `library.json`:
 
-- no executável: na pasta de dados do usuário (`%APPDATA%\Crate` no Windows);
+- no executável: na pasta de dados do usuário (`%APPDATA%\Crate` no Windows, `~/Library/Application Support/Crate` no Mac);
 - rodando pelo código: na pasta `data` ao lado do app.
 
 ## Gerar executáveis
@@ -62,7 +63,7 @@ O índice, os favoritos e as tags ficam em um arquivo `library.json`:
 ```
 npm install
 npm run dist:win     # .exe portátil (rodar no Windows)
-npm run dist:mac     # .dmg (precisa ser rodado em um Mac)
+npm run dist:mac     # .dmg universal, Apple e Intel (precisa ser rodado em um Mac)
 npm run dist:linux   # AppImage (rodar no Linux)
 ```
 
