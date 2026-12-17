@@ -8,7 +8,9 @@ O Crate só lê os seus arquivos. Nada é movido, renomeado ou apagado; a única
 
 ### Windows
 
-- **Jeito fácil:** baixe o `Crate-…-portable.exe` e dê dois cliques. Não instala nada. Na primeira vez o Windows pode mostrar um aviso azul: clique em "Mais informações" e depois em "Executar assim mesmo".
+![Passo a passo para instalar no Windows](docs/instalar-windows.gif)
+
+- **Jeito fácil:** na página [Releases](../../releases/latest), baixe o `Crate-…-portable.exe` e dê dois cliques. Não instala nada. Na primeira vez o Windows pode mostrar um aviso azul: clique em "Mais informações" e depois em "Executar assim mesmo".
 - **Pelo código:** instale o [Node.js LTS](https://nodejs.org), baixe esta pasta e dê dois cliques em `Abrir Crate.bat`.
 
 ### Mac
@@ -25,6 +27,20 @@ A primeira vez demora alguns minutos porque baixa as dependências.
 2. Baixe esta pasta e, no terminal, dentro dela, rode `./run.sh`.
 
 ## Como usar
+
+### 1. Adicione sua pasta de samples
+
+![Adicionando uma pasta](docs/adicionar-pasta.gif)
+
+### 2. Filtre, busque e ouça
+
+![Filtrando e ouvindo samples](docs/filtrar-e-ouvir.gif)
+
+### 3. Empilhe samples em camadas e exporte um novo
+
+![Camadas](docs/camadas.gif)
+
+### Resumo dos comandos
 
 - **+ Adicionar pasta:** escolha onde ficam seus samples. Cada subpasta de primeiro nível vira um "pack".
 - **Clique** numa linha para ouvir. **Setas** sobem e descem, **Espaço** pausa, **L** liga o loop, **F** favorita, **/** vai para a busca.
