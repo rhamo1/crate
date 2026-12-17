@@ -678,6 +678,7 @@ $('#tags').addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (!$('#news').hidden) { if (e.key === 'Escape' || e.key === 'Enter') closeNews(); return; }
   const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
   if (typing) {
     if (e.key === 'Escape') document.activeElement.blur();
@@ -712,6 +713,36 @@ function showUpdate(s) {
 $('#updBtn').addEventListener('click', () => api.updateAct());
 api.onUpdate(showUpdate);
 api.getUpdate().then(showUpdate);
+
+/* ---------- novidades (changelog) ---------- */
+let appInfo = null;
+const verNum = (v) => String(v).replace(/^v/, '').split('.').map(Number);
+const verGt = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+function openNews(entries) {
+  $('#newsBody').innerHTML = entries
+    .map((v) =>
+      `<h3>Versão ${esc(v.version)}<span>${esc(v.date.split('-').reverse().join('/'))}</span></h3><ul>` +
+      v.items.map(([k, t]) => `<li><i class="${k === 'corrigido' ? 'fix' : ''}">${esc(k)}</i><span>${esc(t)}</span></li>`).join('') + '</ul>')
+    .join('');
+  $('#news').hidden = false;
+}
+function closeNews() {
+  $('#news').hidden = true;
+  if (appInfo && appInfo.seen !== appInfo.version) { appInfo.seen = appInfo.version; api.markSeen(); }
+}
+$('#newsX').addEventListener('click', closeNews);
+$('#newsOk').addEventListener('click', closeNews);
+$('#news').addEventListener('click', (e) => { if (e.target.id === 'news') closeNews(); });
+$('#ver').addEventListener('click', () => { if (appInfo) openNews(appInfo.changelog); });
+api.appInfo().then((info) => {
+  appInfo = info;
+  $('#ver').textContent = `v${info.version} · novidades`;
+  if (info.seen === info.version) return;
+  // Depois de atualizar: tudo o que é mais novo que a última versão vista. Na primeira abertura: só a versão atual.
+  const fresh = info.changelog.filter((v) => (info.seen ? verGt(v.version, info.seen) : v.version === info.version));
+  if (fresh.length) openNews(fresh);
+  else api.markSeen();
+});
 
 api.getLib().then(setLib);
 drawWave();

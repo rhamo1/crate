@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('api', {
   removeCol: (name) => ipcRenderer.invoke('cols:remove', name),
   dragMany: (paths) => ipcRenderer.send('drag:many', paths),
   drag: (p) => ipcRenderer.send('drag', p),
+  appInfo: () => ipcRenderer.invoke('app:info'),
+  markSeen: () => ipcRenderer.invoke('app:seen'),
   getUpdate: () => ipcRenderer.invoke('update:get'),
   updateAct: () => ipcRenderer.invoke('update:act'),
   onUpdate: (fn) => ipcRenderer.on('update:state', (e, s) => fn(s)),

@@ -1,0 +1,52 @@
+[
+  {
+    "version": "0.3.0",
+    "date": "2026-12-17",
+    "items": [
+      [
+        "novo",
+        "Coleções: crie pastas virtuais em \"+ Nova coleção\" e arraste samples para elas. Os arquivos não saem do lugar no disco."
+      ],
+      [
+        "novo",
+        "Arraste uma pasta, um pack, os favoritos ou uma coleção inteira da barra lateral direto para a DAW."
+      ],
+      [
+        "novo",
+        "Arraste uma pasta do Explorador para dentro da janela para adicioná-la à biblioteca."
+      ],
+      [
+        "novo",
+        "Atualização automática na versão instalada; a versão portátil avisa quando sai versão nova."
+      ],
+      [
+        "novo",
+        "Esta janela de novidades, que aparece depois de cada atualização."
+      ],
+      [
+        "corrigido",
+        "O WAV exportado das camadas agora entra sozinho na biblioteca."
+      ]
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-17",
+    "items": [
+      [
+        "novo",
+        "Camadas: empilhe até 8 samples, ajuste o volume de cada um, ouça a mistura e exporte como um WAV novo."
+      ]
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-17",
+    "items": [
+      [
+        "novo",
+        "Primeira versão: indexa pastas de samples, classifica por categoria, tipo, BPM e tom, com busca, filtros, player, favoritos e arraste para a DAW."
+      ]
+    ]
+  }
+]

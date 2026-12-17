@@ -60,6 +60,10 @@ O índice, os favoritos e as tags ficam em um arquivo `library.json`:
 - no executável: na pasta de dados do usuário (`%APPDATA%\Crate` no Windows);
 - rodando pelo código: na pasta `data` ao lado do app.
 
+## Novidades de cada versão
+
+Depois de cada atualização o Crate mostra uma janela com o que mudou. Para ver de novo, clique no número da versão no canto inferior esquerdo. O texto vem do arquivo `changelog.json`: ao lançar uma versão, acrescente uma entrada no topo dele.
+
 ## Gerar executáveis
 
 ```

@@ -23,28 +23,32 @@
       "preload.js",
       "scanner.js",
       "updater.js",
+      "changelog.json",
       "renderer/**"
     ],
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "win": {
       "target": [
         "nsis",
         "portable"
       ],
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "Crate-${version}-portable.exe"
     },
     "mac": {
       "category": "public.app-category.music",
-      "target": "dmg"
+      "target": "dmg",
+      "icon": "build/icon.png"
     },
     "linux": {
       "category": "Audio",
-      "target": "AppImage"
+      "target": "AppImage",
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": true,

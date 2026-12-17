@@ -27,7 +27,7 @@ button { cursor: pointer; border: 0; background: none; border-radius: 6px; }
 
 aside { width: 232px; flex: none; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px 10px 10px; gap: 10px; }
 .brand { font-size: 17px; font-weight: 700; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; padding: 0 6px 4px; }
-.logo { width: 16px; height: 16px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--acc) 0 3px, transparent 3px 5px); }
+.logo { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; }
 nav { flex: 1; overflow-y: auto; min-height: 0; }
 nav h3 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); margin: 14px 8px 4px; font-weight: 600; }
 nav .it { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; cursor: pointer; color: #cfc8bd; }
@@ -123,3 +123,20 @@ nav .it.hot { outline: 2px solid var(--acc); background: var(--sel); }
 #upd[hidden] { display: none; }
 #upd button { padding: 4px 12px; }
 #upd button[hidden] { display: none; }
+
+#ver { color: var(--dim); font-size: 11.5px; padding: 2px; }
+#ver:hover { color: var(--acc); }
+#news { position: fixed; inset: 0; z-index: 60; background: rgba(10, 9, 8, .72); display: flex; align-items: center; justify-content: center; }
+#news[hidden] { display: none; }
+#news .card { position: relative; width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 80px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid #45403a; border-radius: 14px; padding: 22px 24px 18px; box-shadow: 0 24px 80px #000c; user-select: text; }
+#news h2 { margin: 0 0 12px; font-size: 18px; }
+#newsX { position: absolute; top: 14px; right: 14px; color: var(--dim); font-size: 15px; padding: 4px 8px; }
+#newsX:hover { color: var(--text); }
+#newsBody { overflow-y: auto; min-height: 0; padding-right: 6px; }
+#newsBody h3 { margin: 12px 0 6px; font-size: 13px; color: var(--acc); font-weight: 600; }
+#newsBody h3 span { color: var(--dim); font-weight: 400; margin-left: 8px; font-size: 12px; }
+#newsBody ul { margin: 0; padding: 0; list-style: none; }
+#newsBody li { display: flex; gap: 10px; padding: 5px 0; line-height: 1.45; }
+#newsBody li i { flex: none; font-style: normal; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; border-radius: 4px; padding: 2px 6px; height: fit-content; margin-top: 1px; background: #2d3118; color: var(--acc); }
+#newsBody li i.fix { background: #3a2a1c; color: #ffb86b; }
+#newsOk { align-self: flex-end; margin-top: 16px; }

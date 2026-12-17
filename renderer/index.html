@@ -2,17 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Crate</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <aside>
-  <div class="brand"><span class="logo"></span>Crate</div>
+  <div class="brand"><img class="logo" src="logo.png" alt="">Crate</div>
   <button id="add" class="primary">+ Adicionar pasta</button>
   <input id="newcol" placeholder="+ Nova coleção" maxlength="24" spellcheck="false" title="Crie uma coleção e arraste samples para ela">
   <nav id="nav"></nav>
   <button id="rescan" class="ghost">Reindexar pastas</button>
+  <button id="ver" title="Ver as novidades"></button>
 </aside>
 
 <main>
@@ -81,6 +82,14 @@
   <div id="status"></div>
   <div id="drop" hidden><div>Solte a pasta aqui para adicionar à biblioteca</div></div>
 </main>
+<div id="news" hidden>
+  <div class="card" role="dialog" aria-labelledby="newsTitle">
+    <button id="newsX" title="Fechar (Esc)">✕</button>
+    <h2 id="newsTitle">Novidades do Crate</h2>
+    <div id="newsBody"></div>
+    <button id="newsOk" class="primary">Fechar</button>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

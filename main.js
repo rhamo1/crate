@@ -4,6 +4,7 @@ const fsp = fs.promises;
 const path = require('path');
 const { scanFolder } = require('./scanner');
 const { setupUpdates } = require('./updater');
+const VERSION = require('./package.json').version;
 
 // Empacotado: pasta de dados do usuário. Rodando do código: pasta "data" ao lado do app.
 const DATA_DIR = process.env.CRATE_DATA || (app.isPackaged ? app.getPath('userData') : path.join(__dirname, 'data'));
@@ -11,7 +12,7 @@ const LIB_FILE = path.join(DATA_DIR, 'library.json');
 const MAX_READ = 200 * 1024 * 1024;
 
 let win = null;
-let state = { folders: [], samples: [], marks: {}, cols: [] };
+let state = { folders: [], samples: [], marks: {}, cols: [], seen: null };
 let known = new Set();
 let saveTimer = null;
 let busy = false;
@@ -19,7 +20,7 @@ let busy = false;
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(LIB_FILE, 'utf8'));
-    state = { folders: s.folders || [], samples: s.samples || [], marks: s.marks || {}, cols: s.cols || [] };
+    state = { folders: s.folders || [], samples: s.samples || [], marks: s.marks || {}, cols: s.cols || [], seen: s.seen || null };
   } catch {
     /* primeira execução */
   }
@@ -94,6 +95,7 @@ function createWindow() {
     minHeight: 560,
     backgroundColor: '#141312',
     title: 'Crate',
+    icon: path.join(__dirname, 'renderer', 'logo.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -105,6 +107,17 @@ app.whenReady().then(async () => {
   const icon = dragIcon();
 
   ipcMain.handle('lib:get', () => state);
+
+  // Novidades: o pop-up aparece quando a versão aberta é diferente da última vista.
+  ipcMain.handle('app:info', () => {
+    let changelog = [];
+    try { changelog = JSON.parse(fs.readFileSync(path.join(__dirname, 'changelog.json'), 'utf8')); } catch { /* sem changelog */ }
+    return { version: VERSION, seen: state.seen, changelog };
+  });
+  ipcMain.handle('app:seen', () => {
+    state.seen = VERSION;
+    saveSoon();
+  });
 
   ipcMain.handle('lib:addFolder', async () => {
     const r = await dialog.showOpenDialog(win, {
