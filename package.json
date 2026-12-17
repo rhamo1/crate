@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win portable",
+    "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac dmg",
     "dist:linux": "electron-builder --linux AppImage"
   },
@@ -18,11 +18,53 @@
   "build": {
     "appId": "local.crate.samples",
     "productName": "Crate",
-    "files": ["main.js", "preload.js", "scanner.js", "renderer/**"],
-    "directories": { "output": "dist" },
-    "win": { "target": "portable", "signAndEditExecutable": false },
-    "portable": { "artifactName": "Crate-${version}-portable.exe" },
-    "mac": { "category": "public.app-category.music", "target": "dmg" },
-    "linux": { "category": "Audio", "target": "AppImage" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "scanner.js",
+      "updater.js",
+      "renderer/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Crate-${version}-portable.exe"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "target": "dmg"
+    },
+    "linux": {
+      "category": "Audio",
+      "target": "AppImage"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Crate-Setup-${version}.exe",
+      "shortcutName": "Crate"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "rhamo1",
+        "repo": "crate"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rhamo1/crate.git"
   }
 }

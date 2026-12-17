@@ -10,7 +10,8 @@ O Crate só lê os seus arquivos. Nada é movido, renomeado ou apagado; a única
 
 ![Passo a passo para instalar no Windows](docs/instalar-windows.gif)
 
-- **Jeito fácil:** na página [Releases](../../releases/latest), baixe o `Crate-…-portable.exe` e dê dois cliques. Não instala nada. Na primeira vez o Windows pode mostrar um aviso azul: clique em "Mais informações" e depois em "Executar assim mesmo".
+- **Jeito fácil (recomendado):** na página [Releases](../../releases/latest), baixe o `Crate-Setup-….exe` e dê dois cliques. Ele instala o Crate e, daí em diante, **se atualiza sozinho** quando sai versão nova.
+- **Sem instalar:** baixe o `Crate-…-portable.exe`. Funciona igual, mas não se atualiza sozinho: ele só avisa quando há versão nova. Na primeira vez o Windows pode mostrar um aviso azul: clique em "Mais informações" e depois em "Executar assim mesmo".
 - **Pelo código:** instale o [Node.js LTS](https://nodejs.org), baixe esta pasta e dê dois cliques em `Abrir Crate.bat`.
 
 ### Mac

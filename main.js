@@ -3,6 +3,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const { scanFolder } = require('./scanner');
+const { setupUpdates } = require('./updater');
 
 // Empacotado: pasta de dados do usuário. Rodando do código: pasta "data" ao lado do app.
 const DATA_DIR = process.env.CRATE_DATA || (app.isPackaged ? app.getPath('userData') : path.join(__dirname, 'data'));
@@ -256,6 +257,7 @@ app.whenReady().then(async () => {
   });
 
   createWindow();
+  setupUpdates(() => win);
 
   // Uso em testes: CRATE_ADD="C:\pasta" adiciona a pasta ao abrir.
   const extra = process.env.CRATE_ADD && path.resolve(process.env.CRATE_ADD);

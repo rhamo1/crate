@@ -118,3 +118,8 @@ footer { height: 86px; flex: none; border-top: 1px solid var(--line); background
 #newcol::placeholder { color: #cfc8bd; }
 #newcol:focus { border-color: var(--acc); border-style: solid; text-align: left; }
 nav .it.hot { outline: 2px solid var(--acc); background: var(--sel); }
+
+#upd { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 7px 14px; background: #2d3118; color: var(--acc); border-bottom: 1px solid #47531f; font-weight: 600; }
+#upd[hidden] { display: none; }
+#upd button { padding: 4px 12px; }
+#upd button[hidden] { display: none; }

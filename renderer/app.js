@@ -699,5 +699,19 @@ api.onProgress((p) => {
 });
 api.onChanged(async () => setLib(await api.getLib()));
 
+function showUpdate(s) {
+  if (!s) return;
+  const txt = { downloading: `Baixando a versão ${s.version}…`, ready: `Versão ${s.version} pronta para instalar.`, manual: `Saiu a versão ${s.version} do Crate.` }[s.status];
+  const btn = { ready: 'Reiniciar e atualizar', manual: 'Baixar' }[s.status];
+  if (!txt) return;
+  $('#upd').hidden = false;
+  $('#updText').textContent = txt;
+  $('#updBtn').hidden = !btn;
+  $('#updBtn').textContent = btn || '';
+}
+$('#updBtn').addEventListener('click', () => api.updateAct());
+api.onUpdate(showUpdate);
+api.getUpdate().then(showUpdate);
+
 api.getLib().then(setLib);
 drawWave();
