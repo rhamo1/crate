@@ -9,7 +9,8 @@ const CAT_LABEL = {
 const KEY_ORDER = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const RH = 34;
 
-let lib = { folders: [], samples: [], marks: {} };
+let lib = { folders: [], samples: [], marks: {}, cols: [] };
+let byPath = new Map();
 let view = [];
 let sel = -1;
 const f = { q: '', type: 'all', cats: new Set(), key: '', bmin: null, bmax: null, src: { k: 'all' }, sort: 'name', dir: 1 };
@@ -28,6 +29,8 @@ function hay(s) {
 /* ---------- biblioteca ---------- */
 function setLib(l) {
   lib = l;
+  lib.cols = lib.cols || [];
+  byPath = new Map(lib.samples.map((s) => [s.path, s]));
   lib.samples.forEach(hay);
   $('#empty').hidden = lib.folders.length > 0;
   buildNav();
@@ -51,11 +54,13 @@ function buildNav() {
   const tags = [...by((s) => mark(s).tags)].sort((a, b) => a[0].localeCompare(b[0]));
   const favs = lib.samples.filter((s) => mark(s).fav).length;
   const it = (k, v, label, count, x) =>
-    `<div class="it${f.src.k === k && (f.src.v || '') === (v || '') ? ' on' : ''}" data-k="${k}" data-v="${esc(v || '')}" title="${esc(v || label)}">` +
-    `<span class="n">${esc(label)}</span>${x ? '<span class="x" title="Remover da biblioteca">✕</span>' : ''}<span class="c">${count}</span></div>`;
+    `<div class="it${f.src.k === k && (f.src.v || '') === (v || '') ? ' on' : ''}" data-k="${k}" draggable="${k === 'all' ? 'false' : 'true'}" data-v="${esc(v || '')}" title="${esc(v || label)}">` +
+    `<span class="n">${esc(label)}</span>${x ? `<span class="x" title="${k === 'tag' ? 'Apagar coleção' : 'Remover da biblioteca'}">✕</span>` : ''}<span class="c">${count}</span></div>`;
   let h = '<h3>Biblioteca</h3>' + it('all', '', 'Todos os samples', lib.samples.length) + it('fav', '', 'Favoritos', favs);
   h += '<h3>Pastas</h3>' + lib.folders.map((r) => it('root', r, baseName(r), roots.get(r) || 0, true)).join('');
-  if (tags.length) h += '<h3>Minhas tags</h3>' + tags.map(([t, c]) => it('tag', t, t, c)).join('');
+  const tagCount = new Map(tags);
+  const cols = [...new Set([...lib.cols, ...tagCount.keys()])].sort((a, b) => a.localeCompare(b));
+  if (cols.length) h += '<h3>Coleções</h3>' + cols.map((t) => it('tag', t, t, tagCount.get(t) || 0, true)).join('');
   if (packs.length) h += '<h3>Packs</h3>' + packs.map(([p, c]) => it('pack', p, p, c)).join('');
   $('#nav').innerHTML = h;
 }
@@ -474,9 +479,60 @@ inner.addEventListener('contextmenu', (e) => {
   const r = e.target.closest('.row');
   if (r) api.reveal(view[+r.dataset.i].path);
 });
+/* soltar pastas na janela para adicionar à biblioteca */
+let selfDrag = false; // arraste que saiu do próprio Crate (linha indo para a DAW)
+let dragDepth = 0;
+const hasFiles = (e) => !selfDrag && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+window.addEventListener('mousemove', (e) => { if (!e.buttons) selfDrag = false; });
+window.addEventListener('dragenter', (e) => { if (hasFiles(e)) { dragDepth++; $('#drop').hidden = false; } });
+window.addEventListener('dragleave', () => { if (dragDepth > 0 && --dragDepth === 0) $('#drop').hidden = true; });
+const colAt = (e) => (e.target && e.target.closest ? e.target.closest('#nav .it[data-k="tag"]') : null);
+const clearHot = (keep) => document.querySelectorAll('#nav .it.hot').forEach((x) => x !== keep && x.classList.remove('hot'));
+window.addEventListener('dragover', (e) => {
+  const it = colAt(e);
+  clearHot(it);
+  if (it) { it.classList.add('hot'); e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  else if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+});
+
+function addToCol(name, paths) {
+  let n = 0;
+  for (const p of paths) {
+    const s = byPath.get(p);
+    if (!s) continue;
+    const m = mark(s);
+    if (m.tags.includes(name)) continue;
+    const nm = { fav: m.fav, tags: [...m.tags, name] };
+    lib.marks[s.path] = nm;
+    api.setMark(s.path, nm);
+    hay(s);
+    n++;
+  }
+  buildNav();
+  if (view[sel]) showInfo(view[sel]);
+  drawRows();
+  setStatus(n ? `${n} sample${n > 1 ? 's' : ''} adicionado${n > 1 ? 's' : ''} à coleção "${name}".` : `Nada novo para adicionar à coleção "${name}".`);
+}
+window.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  $('#drop').hidden = true;
+  const col = colAt(e);
+  clearHot();
+  const paths = [...e.dataTransfer.files].map((x) => api.pathFor(x)).filter(Boolean);
+  if (col) { selfDrag = false; addToCol(col.dataset.v, paths); return; }
+  if (selfDrag) { selfDrag = false; return; }
+  if (!paths.length) return;
+  const before = lib.folders.length;
+  setLib(await api.addPaths(paths));
+  const added = lib.folders.length - before;
+  setStatus(added ? `${added} pasta${added > 1 ? 's' : ''} adicionada${added > 1 ? 's' : ''} à biblioteca.` : 'Nada adicionado: solte uma pasta (não arquivos soltos) que ainda não esteja na biblioteca.');
+});
+
 inner.addEventListener('dragstart', (e) => {
   const r = e.target.closest('.row');
   e.preventDefault();
+  selfDrag = true;
   if (r) api.drag(view[+r.dataset.i].path);
 });
 
@@ -519,6 +575,14 @@ $('#cols').addEventListener('click', (e) => {
 $('#nav').addEventListener('click', async (e) => {
   const it = e.target.closest('.it');
   if (!it) return;
+  if (e.target.closest('.x') && it.dataset.k === 'tag') {
+    const name = it.dataset.v;
+    if (confirm(`Apagar a coleção "${name}"?\nOs samples continuam na biblioteca e no disco.`)) {
+      if (f.src.k === 'tag' && f.src.v === name) f.src = { k: 'all' };
+      setLib(await api.removeCol(name));
+    }
+    return;
+  }
   if (e.target.closest('.x')) {
     if (confirm(`Remover "${baseName(it.dataset.v)}" da biblioteca?\nOs arquivos continuam no disco; só saem do índice.`)) {
       if (f.src.k === 'root' && f.src.v === it.dataset.v) f.src = { k: 'all' };
@@ -529,6 +593,45 @@ $('#nav').addEventListener('click', async (e) => {
   f.src = { k: it.dataset.k, v: it.dataset.v };
   buildNav();
   apply();
+});
+
+// Arrastar uma pasta, um pack ou uma coleção inteira para a DAW.
+function dragTargets(k, v) {
+  if (k === 'root') return [v];
+  if (k === 'pack') {
+    const out = new Set();
+    for (const s of lib.samples) {
+      if (s.pack !== v) continue;
+      const sep = s.path.includes('\\') ? '\\' : '/';
+      const dir = s.root.replace(/[\\/]+$/, '') + sep + v;
+      out.add(s.path.startsWith(dir + sep) ? dir : s.path);
+    }
+    return [...out];
+  }
+  if (k === 'fav') return lib.samples.filter((s) => mark(s).fav).map((s) => s.path);
+  if (k === 'tag') return lib.samples.filter((s) => mark(s).tags.includes(v)).map((s) => s.path);
+  return [];
+}
+$('#nav').addEventListener('dragstart', (e) => {
+  const it = e.target.closest('.it');
+  e.preventDefault();
+  if (!it) return;
+  const list = dragTargets(it.dataset.k, it.dataset.v);
+  if (!list.length) return;
+  selfDrag = true;
+  if (list.length > 500) setStatus('Só os 500 primeiros itens foram arrastados.');
+  api.dragMany(list);
+});
+
+$('#newcol').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  const t = e.target.value.trim().toLowerCase();
+  if (!t) return;
+  lib.cols = await api.addCol(t);
+  e.target.value = '';
+  e.target.blur();
+  buildNav();
+  setStatus(`Coleção "${t}" criada. Arraste samples para ela na barra lateral.`);
 });
 
 async function addFolder() {

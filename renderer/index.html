@@ -10,6 +10,7 @@
 <aside>
   <div class="brand"><span class="logo"></span>Crate</div>
   <button id="add" class="primary">+ Adicionar pasta</button>
+  <input id="newcol" placeholder="+ Nova coleção" maxlength="24" spellcheck="false" title="Crie uma coleção e arraste samples para ela">
   <nav id="nav"></nav>
   <button id="rescan" class="ghost">Reindexar pastas</button>
 </aside>
@@ -73,10 +74,11 @@
         <button id="reveal" class="ghost" title="Mostrar no Explorador">Pasta</button>
         <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" title="Volume">
       </div>
-      <div class="row2"><span id="tags"></span><input id="tagin" placeholder="+ tag" maxlength="24" spellcheck="false"></div>
+      <div class="row2"><span id="tags"></span><input id="tagin" placeholder="+ coleção" maxlength="24" spellcheck="false"></div>
     </div>
   </footer>
   <div id="status"></div>
+  <div id="drop" hidden><div>Solte a pasta aqui para adicionar à biblioteca</div></div>
 </main>
 <script src="app.js"></script>
 </body>

@@ -42,10 +42,12 @@ A primeira vez demora alguns minutos porque baixa as dependências.
 
 ### Resumo dos comandos
 
-- **+ Adicionar pasta:** escolha onde ficam seus samples. Cada subpasta de primeiro nível vira um "pack".
+- **+ Adicionar pasta:** escolha onde ficam seus samples, ou simplesmente arraste a pasta do Explorador para dentro da janela do Crate. Cada subpasta de primeiro nível vira um "pack".
 - **Clique** numa linha para ouvir. **Setas** sobem e descem, **Espaço** pausa, **L** liga o loop, **F** favorita, **/** vai para a busca.
 - **Arraste** uma linha para uma faixa da sua DAW.
 - **Botão direito** numa linha mostra o arquivo na pasta.
+- **Coleções:** digite um nome em **+ Nova coleção** e arraste samples para ela na barra lateral (ou use o campo **+ coleção** no rodapé). É uma pasta virtual: os arquivos não saem do lugar no disco.
+- **Arrastar em lote:** arraste uma pasta, um pack, os favoritos ou uma coleção da barra lateral direto para a DAW. Pastas e packs vão como pasta; favoritos e coleções vão como lista de arquivos.
 - **Camadas:** clique no **+** de uma linha (ou tecla **M**) para empilhar até 8 samples. Ajuste o volume de cada camada, ouça a mistura e use **Exportar WAV** para salvar um sample novo (por padrão na pasta `Crate Layers`, que entra na biblioteca).
 - Os filtros se somam (busca + categoria + tom + BPM + pack). O botão **Limpar** zera tudo.
 - **Reindexar pastas** atualiza a biblioteca depois de adicionar ou remover arquivos.

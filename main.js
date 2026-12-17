@@ -10,7 +10,7 @@ const LIB_FILE = path.join(DATA_DIR, 'library.json');
 const MAX_READ = 200 * 1024 * 1024;
 
 let win = null;
-let state = { folders: [], samples: [], marks: {} };
+let state = { folders: [], samples: [], marks: {}, cols: [] };
 let known = new Set();
 let saveTimer = null;
 let busy = false;
@@ -18,7 +18,7 @@ let busy = false;
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(LIB_FILE, 'utf8'));
-    state = { folders: s.folders || [], samples: s.samples || [], marks: s.marks || {} };
+    state = { folders: s.folders || [], samples: s.samples || [], marks: s.marks || {}, cols: s.cols || [] };
   } catch {
     /* primeira execução */
   }
@@ -118,6 +118,26 @@ app.whenReady().then(async () => {
     });
   });
 
+  // Pastas soltas na janela. Ignora arquivos soltos e pastas que já estão dentro da biblioteca.
+  ipcMain.handle('lib:addPaths', (e, paths) =>
+    guarded(async () => {
+      const fresh = [];
+      for (const raw of Array.isArray(paths) ? paths : []) {
+        const p = path.resolve(String(raw));
+        try {
+          if (!(await fsp.stat(p)).isDirectory()) continue;
+        } catch {
+          continue;
+        }
+        const inside = state.folders.concat(fresh).some((f) => p === path.resolve(f) || p.startsWith(path.resolve(f) + path.sep));
+        if (!inside) fresh.push(p);
+      }
+      if (!fresh.length) return;
+      state.folders.push(...fresh);
+      await scanRoots(fresh);
+    })
+  );
+
   ipcMain.handle('lib:removeFolder', (e, root) =>
     guarded(async () => {
       state.folders = state.folders.filter((f) => f !== root);
@@ -189,6 +209,46 @@ app.whenReady().then(async () => {
       try { await scanRoots([root]); } finally { busy = false; }
     }
     return { path: r.filePath, state };
+  });
+
+  // Coleções: "pastas" virtuais. Não mexem nos arquivos; a participação fica nas tags de cada sample.
+  ipcMain.handle('cols:add', (e, name) => {
+    const n = String(name || '').trim().toLowerCase().slice(0, 24);
+    if (n && !state.cols.includes(n)) {
+      state.cols.push(n);
+      saveSoon();
+    }
+    return state.cols;
+  });
+
+  ipcMain.handle('cols:remove', (e, name) => {
+    state.cols = state.cols.filter((c) => c !== name);
+    for (const p of Object.keys(state.marks)) {
+      const m = state.marks[p];
+      m.tags = (m.tags || []).filter((t) => t !== name);
+      if (!m.fav && !m.tags.length) delete state.marks[p];
+    }
+    saveSoon();
+    return state;
+  });
+
+  // Arrasta vários itens de uma vez (pack, pasta, coleção) para fora do app.
+  ipcMain.on('drag:many', (e, paths) => {
+    const roots = state.folders.map((f) => path.resolve(f));
+    const ok = [];
+    for (const raw of Array.isArray(paths) ? paths.slice(0, 500) : []) {
+      const p = String(raw);
+      if (known.has(p)) {
+        if (fs.existsSync(p)) ok.push(p);
+        continue;
+      }
+      const r = path.resolve(p);
+      const inLib = roots.some((f) => r === f || r.startsWith(f + path.sep));
+      try {
+        if (inLib && fs.statSync(r).isDirectory()) ok.push(r);
+      } catch { /* não existe */ }
+    }
+    if (ok.length) e.sender.startDrag({ file: ok[0], files: ok, icon });
   });
 
   ipcMain.on('drag', (e, p) => {

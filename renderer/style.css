@@ -109,3 +109,12 @@ footer { height: 86px; flex: none; border-top: 1px solid var(--line); background
 .ly input { width: 70px; accent-color: var(--acc); }
 .ly .x { color: var(--dim); padding: 0 4px; }
 .ly .x:hover { color: #ff8b7a; }
+
+#drop { position: fixed; inset: 0; z-index: 50; background: rgba(20, 19, 18, .86); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#drop[hidden] { display: none; }
+#drop div { border: 2px dashed var(--acc); color: var(--acc); font-size: 20px; font-weight: 600; padding: 44px 64px; border-radius: 16px; }
+
+#newcol { background: transparent; border: 1px dashed #45403a; border-radius: 6px; padding: 7px 10px; outline: none; text-align: center; }
+#newcol::placeholder { color: #cfc8bd; }
+#newcol:focus { border-color: var(--acc); border-style: solid; text-align: left; }
+nav .it.hot { outline: 2px solid var(--acc); background: var(--sel); }
