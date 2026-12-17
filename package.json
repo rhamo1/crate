@@ -1,0 +1,28 @@
+{
+  "name": "crate",
+  "productName": "Crate",
+  "version": "0.1.0",
+  "description": "Gerenciador de samples locais",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "local.crate.samples",
+    "productName": "Crate",
+    "files": ["main.js", "preload.js", "scanner.js", "renderer/**"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "signAndEditExecutable": false },
+    "portable": { "artifactName": "Crate-${version}-portable.exe" },
+    "mac": { "category": "public.app-category.music", "target": "dmg" },
+    "linux": { "category": "Audio", "target": "AppImage" }
+  }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Crate</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="logo"></span>Crate</div>
+  <button id="add" class="primary">+ Adicionar pasta</button>
+  <nav id="nav"></nav>
+  <button id="rescan" class="ghost">Reindexar pastas</button>
+</aside>
+
+<main>
+  <header>
+    <input id="q" type="search" placeholder="Buscar por nome, pack ou tag…  ( / )" spellcheck="false">
+    <div class="seg" id="type">
+      <button data-v="all" class="on">Tudo</button>
+      <button data-v="oneshot">One-shots</button>
+      <button data-v="loop">Loops</button>
+    </div>
+    <select id="key"><option value="">Tom</option></select>
+    <div class="bpm">
+      <input id="bmin" type="number" min="40" max="260" placeholder="BPM de">
+      <span>–</span>
+      <input id="bmax" type="number" min="40" max="260" placeholder="até">
+    </div>
+    <button id="clear" class="ghost">Limpar</button>
+  </header>
+  <div id="cats"></div>
+
+  <div class="cols" id="cols">
+    <span></span>
+    <button data-s="name">Nome</button>
+    <button data-s="pack">Pack</button>
+    <button data-s="cat">Categoria</button>
+    <button data-s="type">Tipo</button>
+    <button data-s="key">Tom</button>
+    <button data-s="bpm">BPM</button>
+    <button data-s="dur">Duração</button>
+  </div>
+  <div id="list" tabindex="0"><div id="inner"></div></div>
+
+  <div id="empty" hidden>
+    <h1>Sua biblioteca está vazia</h1>
+    <p>Adicione as pastas onde ficam seus samples. O Crate só lê e indexa:<br>nenhum arquivo é movido, renomeado ou apagado.</p>
+    <button id="add2" class="primary">+ Adicionar pasta</button>
+  </div>
+
+  <footer>
+    <button id="play" title="Tocar / pausar (Espaço)">▶</button>
+    <div class="info">
+      <div id="pname">Nenhum sample selecionado</div>
+      <div id="pmeta"></div>
+    </div>
+    <canvas id="wave"></canvas>
+    <div class="side">
+      <div class="row1">
+        <button id="loop" class="ghost" title="Repetir (L)">Loop</button>
+        <button id="favb" class="ghost" title="Favoritar (F)">♥</button>
+        <button id="reveal" class="ghost" title="Mostrar no Explorador">Pasta</button>
+        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" title="Volume">
+      </div>
+      <div class="row2"><span id="tags"></span><input id="tagin" placeholder="+ tag" maxlength="24" spellcheck="false"></div>
+    </div>
+  </footer>
+  <div id="status"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

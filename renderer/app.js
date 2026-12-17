@@ -1,0 +1,480 @@
+/* global api */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CAT_LABEL = {
+  kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hi-hat', cymbal: 'Prato', tom: 'Tom', perc: 'Percussão',
+  808: '808', bass: 'Baixo', vocal: 'Vocal', fx: 'FX', pad: 'Pad', keys: 'Teclas', guitar: 'Guitarra',
+  strings: 'Cordas', brass: 'Sopros', synth: 'Synth', drums: 'Bateria',
+};
+const KEY_ORDER = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const RH = 34;
+
+let lib = { folders: [], samples: [], marks: {} };
+let view = [];
+let sel = -1;
+const f = { q: '', type: 'all', cats: new Set(), key: '', bmin: null, bmax: null, src: { k: 'all' }, sort: 'name', dir: 1 };
+
+const list = $('#list');
+const inner = $('#inner');
+
+const mark = (s) => lib.marks[s.path] || { fav: false, tags: [] };
+const fmtDur = (d) => (d == null ? '—' : d < 60 ? d.toFixed(d < 10 ? 2 : 1) + 's' : Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0'));
+const baseName = (p) => p.split(/[\\/]/).filter(Boolean).pop();
+
+function hay(s) {
+  s.h = (s.name + ' ' + s.pack + ' ' + (s.cat || '') + ' ' + (CAT_LABEL[s.cat] || '') + ' ' + mark(s).tags.join(' ')).toLowerCase();
+}
+
+/* ---------- biblioteca ---------- */
+function setLib(l) {
+  lib = l;
+  lib.samples.forEach(hay);
+  $('#empty').hidden = lib.folders.length > 0;
+  buildNav();
+  buildCats();
+  buildKeys();
+  apply();
+}
+
+function buildNav() {
+  const by = (fn) => {
+    const m = new Map();
+    for (const s of lib.samples) {
+      const k = fn(s);
+      if (Array.isArray(k)) k.forEach((x) => m.set(x, (m.get(x) || 0) + 1));
+      else m.set(k, (m.get(k) || 0) + 1);
+    }
+    return m;
+  };
+  const roots = by((s) => s.root);
+  const packs = [...by((s) => s.pack)].sort((a, b) => a[0].localeCompare(b[0]));
+  const tags = [...by((s) => mark(s).tags)].sort((a, b) => a[0].localeCompare(b[0]));
+  const favs = lib.samples.filter((s) => mark(s).fav).length;
+  const it = (k, v, label, count, x) =>
+    `<div class="it${f.src.k === k && (f.src.v || '') === (v || '') ? ' on' : ''}" data-k="${k}" data-v="${esc(v || '')}" title="${esc(v || label)}">` +
+    `<span class="n">${esc(label)}</span>${x ? '<span class="x" title="Remover da biblioteca">✕</span>' : ''}<span class="c">${count}</span></div>`;
+  let h = '<h3>Biblioteca</h3>' + it('all', '', 'Todos os samples', lib.samples.length) + it('fav', '', 'Favoritos', favs);
+  h += '<h3>Pastas</h3>' + lib.folders.map((r) => it('root', r, baseName(r), roots.get(r) || 0, true)).join('');
+  if (tags.length) h += '<h3>Minhas tags</h3>' + tags.map(([t, c]) => it('tag', t, t, c)).join('');
+  if (packs.length) h += '<h3>Packs</h3>' + packs.map(([p, c]) => it('pack', p, p, c)).join('');
+  $('#nav').innerHTML = h;
+}
+
+function buildCats() {
+  const m = new Map();
+  for (const s of lib.samples) if (s.cat) m.set(s.cat, (m.get(s.cat) || 0) + 1);
+  $('#cats').innerHTML = Object.keys(CAT_LABEL)
+    .filter((c) => m.has(c))
+    .map((c) => `<button class="chip${f.cats.has(c) ? ' on' : ''}" data-c="${c}">${CAT_LABEL[c]}<i>${m.get(c)}</i></button>`)
+    .join('');
+}
+
+function buildKeys() {
+  const have = new Set(lib.samples.map((s) => s.key).filter(Boolean));
+  const opts = [];
+  for (const k of KEY_ORDER) for (const sfx of ['', 'm']) if (have.has(k + sfx)) opts.push(k + sfx);
+  $('#key').innerHTML = '<option value="">Tom</option>' + opts.map((k) => `<option${f.key === k ? ' selected' : ''}>${k}</option>`).join('');
+}
+
+/* ---------- filtros ---------- */
+function apply(keepSel) {
+  const cur = view[sel];
+  const toks = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  view = lib.samples.filter((s) => {
+    if (f.type !== 'all' && s.type !== f.type) return false;
+    if (f.cats.size && !f.cats.has(s.cat)) return false;
+    if (f.key && s.key !== f.key) return false;
+    if (f.bmin != null && !(s.bpm >= f.bmin)) return false;
+    if (f.bmax != null && !(s.bpm <= f.bmax)) return false;
+    const k = f.src.k;
+    if (k === 'fav' && !mark(s).fav) return false;
+    if (k === 'root' && s.root !== f.src.v) return false;
+    if (k === 'pack' && s.pack !== f.src.v) return false;
+    if (k === 'tag' && !mark(s).tags.includes(f.src.v)) return false;
+    for (const t of toks) if (!s.h.includes(t)) return false;
+    return true;
+  });
+  const key = f.sort;
+  view.sort((a, b) => {
+    const x = a[key];
+    const y = b[key];
+    if (x == null && y == null) return a.name.localeCompare(b.name);
+    if (x == null) return 1;
+    if (y == null) return -1;
+    const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+    return (c || a.name.localeCompare(b.name, undefined, { numeric: true })) * f.dir;
+  });
+  sel = keepSel && cur ? view.indexOf(cur) : -1;
+  if (!keepSel) list.scrollTop = 0;
+  inner.style.height = view.length * RH + 'px';
+  drawRows();
+  document.querySelectorAll('#cols button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.s === f.sort);
+    b.textContent = b.textContent.replace(/ [▲▼]$/, '') + (b.dataset.s === f.sort ? (f.dir > 0 ? ' ▲' : ' ▼') : '');
+  });
+  if (!scanning) setStatus(`${view.length.toLocaleString('pt-BR')} de ${lib.samples.length.toLocaleString('pt-BR')} samples · arraste uma linha para o Ableton`);
+}
+
+function drawRows() {
+  const top = list.scrollTop;
+  const a = Math.max(0, Math.floor(top / RH) - 6);
+  const b = Math.min(view.length, Math.ceil((top + list.clientHeight) / RH) + 6);
+  let h = '';
+  for (let i = a; i < b; i++) {
+    const s = view[i];
+    const m = mark(s);
+    h +=
+      `<div class="row${i === sel ? ' on' : ''}" data-i="${i}" draggable="true" style="top:${i * RH}px">` +
+      `<button class="fav${m.fav ? ' on' : ''}" title="Favoritar">♥</button>` +
+      `<span class="nm" title="${esc(s.path)}">${esc(s.name)}<em>.${s.ext}</em>${m.tags.map((t) => `<b>${esc(t)}</b>`).join('')}</span>` +
+      `<span class="d">${esc(s.pack)}</span>` +
+      `<span class="ct">${CAT_LABEL[s.cat] || '—'}</span>` +
+      `<span class="d">${s.type === 'loop' ? 'Loop' : 'One-shot'}</span>` +
+      `<span class="d">${s.key || '—'}</span>` +
+      `<span class="d">${s.bpm || '—'}</span>` +
+      `<span class="d">${fmtDur(s.dur)}</span></div>`;
+  }
+  inner.innerHTML = h;
+}
+
+let scanning = false;
+function setStatus(t) {
+  $('#status').textContent = t;
+}
+
+/* ---------- player ---------- */
+let ctx = null;
+let gain = null;
+let node = null;
+let cur = null; // { s, buf, peaks, w }
+let startedAt = 0;
+let offset = 0;
+let playing = false;
+let loopOn = false;
+let token = 0;
+const cache = new Map();
+const wave = $('#wave');
+const g = wave.getContext('2d');
+
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new AudioContext();
+  gain = ctx.createGain();
+  gain.gain.value = +$('#vol').value;
+  gain.connect(ctx.destination);
+}
+
+async function loadBuf(s) {
+  if (cache.has(s.path)) return cache.get(s.path);
+  const u8 = await api.read(s.path);
+  if (!u8) throw new Error('read');
+  const buf = await ctx.decodeAudioData(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength));
+  cache.set(s.path, buf);
+  if (cache.size > 24) cache.delete(cache.keys().next().value);
+  return buf;
+}
+
+function stopNode() {
+  if (!node) return;
+  const n = node;
+  node = null;
+  n.onended = null;
+  try { n.stop(); } catch { /* já parado */ }
+}
+
+function pos() {
+  if (!cur) return 0;
+  if (!playing) return offset;
+  const p = ctx.currentTime - startedAt;
+  const d = cur.buf.duration;
+  return loopOn ? p % d : Math.min(p, d);
+}
+
+function play() {
+  if (!cur) return;
+  stopNode();
+  if (offset >= cur.buf.duration - 0.005) offset = 0;
+  const n = (node = ctx.createBufferSource());
+  n.buffer = cur.buf;
+  n.loop = loopOn;
+  n.connect(gain);
+  n.onended = () => {
+    if (node !== n) return;
+    node = null;
+    playing = false;
+    offset = 0;
+    updPlay();
+    drawWave();
+  };
+  n.start(0, offset);
+  startedAt = ctx.currentTime - offset;
+  playing = true;
+  updPlay();
+  tick();
+}
+
+function pause() {
+  if (!playing) return;
+  offset = pos();
+  stopNode();
+  playing = false;
+  updPlay();
+}
+
+function updPlay() {
+  $('#play').textContent = playing ? '❚❚' : '▶';
+}
+
+function tick() {
+  drawWave();
+  if (playing) requestAnimationFrame(tick);
+}
+
+function peaksFor(buf, w) {
+  const ch = buf.getChannelData(0);
+  const out = new Float32Array(w * 2);
+  const step = ch.length / w;
+  for (let x = 0; x < w; x++) {
+    let lo = 0;
+    let hi = 0;
+    const a = Math.floor(x * step);
+    const b = Math.min(ch.length, Math.floor((x + 1) * step) + 1);
+    const inc = Math.max(1, Math.floor((b - a) / 256));
+    for (let i = a; i < b; i += inc) {
+      const v = ch[i];
+      if (v < lo) lo = v;
+      else if (v > hi) hi = v;
+    }
+    out[x * 2] = lo;
+    out[x * 2 + 1] = hi;
+  }
+  return out;
+}
+
+function drawWave() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(10, Math.floor(wave.clientWidth * dpr));
+  const h = Math.max(10, Math.floor(wave.clientHeight * dpr));
+  if (wave.width !== w || wave.height !== h) {
+    wave.width = w;
+    wave.height = h;
+  }
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#2b2825';
+  g.fillRect(0, h / 2, w, 1);
+  if (!cur) return;
+  if (!cur.peaks || cur.w !== w) {
+    cur.peaks = peaksFor(cur.buf, w);
+    cur.w = w;
+  }
+  const px = (pos() / cur.buf.duration) * w;
+  const mid = h / 2;
+  for (let x = 0; x < w; x++) {
+    const lo = cur.peaks[x * 2];
+    const hi = cur.peaks[x * 2 + 1];
+    g.fillStyle = x < px ? '#c6f24e' : '#6d665c';
+    g.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95));
+  }
+  g.fillStyle = '#ffffff';
+  g.fillRect(Math.min(w - 1, px), 0, Math.max(1, dpr), h);
+}
+
+function showInfo(s) {
+  const m = s ? mark(s) : null;
+  $('#pname').textContent = s ? s.name : 'Nenhum sample selecionado';
+  $('#pmeta').textContent = s
+    ? [s.pack, CAT_LABEL[s.cat], s.key, s.bpm ? s.bpm + ' BPM' : null, fmtDur(s.dur)].filter(Boolean).join(' · ')
+    : '';
+  $('#favb').classList.toggle('on', !!(m && m.fav));
+  $('#tags').innerHTML = m ? m.tags.map((t) => `<span class="tag" data-t="${esc(t)}" title="Clique para remover">${esc(t)} ×</span>`).join('') : '';
+}
+
+async function select(i, autoplay = true) {
+  if (i < 0 || i >= view.length) return;
+  sel = i;
+  const s = view[i];
+  ensureCtx();
+  if (ctx.state === 'suspended') ctx.resume();
+  const t = ++token;
+  stopNode();
+  playing = false;
+  offset = 0;
+  updPlay();
+  showInfo(s);
+  const y = i * RH;
+  if (y < list.scrollTop) list.scrollTop = y;
+  else if (y + RH > list.scrollTop + list.clientHeight) list.scrollTop = y + RH - list.clientHeight;
+  drawRows();
+  try {
+    const buf = await loadBuf(s);
+    if (t !== token) return;
+    cur = { s, buf, peaks: null, w: 0 };
+    if (s.dur == null) {
+      s.dur = buf.duration;
+      api.setDur(s.path, buf.duration);
+      showInfo(s);
+      drawRows();
+    }
+    if (autoplay) play();
+    drawWave();
+  } catch {
+    if (t !== token) return;
+    cur = null;
+    drawWave();
+    $('#pmeta').textContent = 'Não consegui abrir este arquivo (formato não suportado ou arquivo ausente).';
+  }
+}
+
+function setMark(s, m) {
+  if (m.fav || m.tags.length) lib.marks[s.path] = m;
+  else delete lib.marks[s.path];
+  api.setMark(s.path, m);
+  hay(s);
+  buildNav();
+  if (view[sel] === s) showInfo(s);
+  drawRows();
+}
+
+function toggleFav(s) {
+  const m = mark(s);
+  setMark(s, { fav: !m.fav, tags: m.tags });
+}
+
+/* ---------- eventos ---------- */
+list.addEventListener('scroll', drawRows);
+window.addEventListener('resize', () => { drawRows(); drawWave(); });
+
+inner.addEventListener('click', (e) => {
+  const r = e.target.closest('.row');
+  if (!r) return;
+  const i = +r.dataset.i;
+  if (e.target.closest('.fav')) toggleFav(view[i]);
+  else select(i);
+});
+inner.addEventListener('contextmenu', (e) => {
+  const r = e.target.closest('.row');
+  if (r) api.reveal(view[+r.dataset.i].path);
+});
+inner.addEventListener('dragstart', (e) => {
+  const r = e.target.closest('.row');
+  e.preventDefault();
+  if (r) api.drag(view[+r.dataset.i].path);
+});
+
+$('#q').addEventListener('input', (e) => { f.q = e.target.value; apply(); });
+$('#type').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  f.type = b.dataset.v;
+  document.querySelectorAll('#type button').forEach((x) => x.classList.toggle('on', x === b));
+  apply();
+});
+$('#key').addEventListener('change', (e) => { f.key = e.target.value; apply(); });
+const num = (v) => (v === '' || isNaN(+v) ? null : +v);
+$('#bmin').addEventListener('input', (e) => { f.bmin = num(e.target.value); apply(); });
+$('#bmax').addEventListener('input', (e) => { f.bmax = num(e.target.value); apply(); });
+$('#cats').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const c = b.dataset.c;
+  if (f.cats.has(c)) f.cats.delete(c);
+  else f.cats.add(c);
+  b.classList.toggle('on');
+  apply();
+});
+$('#clear').addEventListener('click', () => {
+  Object.assign(f, { q: '', type: 'all', key: '', bmin: null, bmax: null, src: { k: 'all' } });
+  f.cats.clear();
+  $('#q').value = $('#bmin').value = $('#bmax').value = '';
+  document.querySelectorAll('#type button').forEach((x) => x.classList.toggle('on', x.dataset.v === 'all'));
+  buildNav(); buildCats(); buildKeys(); apply();
+});
+$('#cols').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (f.sort === b.dataset.s) f.dir = -f.dir;
+  else { f.sort = b.dataset.s; f.dir = 1; }
+  apply(true);
+});
+
+$('#nav').addEventListener('click', async (e) => {
+  const it = e.target.closest('.it');
+  if (!it) return;
+  if (e.target.closest('.x')) {
+    if (confirm(`Remover "${baseName(it.dataset.v)}" da biblioteca?\nOs arquivos continuam no disco; só saem do índice.`)) {
+      if (f.src.k === 'root' && f.src.v === it.dataset.v) f.src = { k: 'all' };
+      setLib(await api.removeFolder(it.dataset.v));
+    }
+    return;
+  }
+  f.src = { k: it.dataset.k, v: it.dataset.v };
+  buildNav();
+  apply();
+});
+
+async function addFolder() {
+  setLib(await api.addFolder());
+}
+$('#add').addEventListener('click', addFolder);
+$('#add2').addEventListener('click', addFolder);
+$('#rescan').addEventListener('click', async () => setLib(await api.rescan()));
+
+$('#play').addEventListener('click', () => {
+  if (!cur) { if (view.length) select(Math.max(0, sel)); return; }
+  if (playing) pause(); else play();
+});
+$('#loop').addEventListener('click', toggleLoop);
+function toggleLoop() {
+  loopOn = !loopOn;
+  $('#loop').classList.toggle('on', loopOn);
+  if (playing) { offset = pos(); play(); }
+}
+$('#vol').addEventListener('input', (e) => { if (gain) gain.gain.value = +e.target.value; });
+$('#favb').addEventListener('click', () => { if (view[sel]) toggleFav(view[sel]); });
+$('#reveal').addEventListener('click', () => { if (view[sel]) api.reveal(view[sel].path); });
+wave.addEventListener('click', (e) => {
+  if (!cur) return;
+  const r = wave.getBoundingClientRect();
+  offset = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)) * cur.buf.duration;
+  play();
+});
+$('#tagin').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const s = view[sel];
+  const t = e.target.value.trim().toLowerCase();
+  if (!s || !t) return;
+  const m = mark(s);
+  if (!m.tags.includes(t)) setMark(s, { fav: m.fav, tags: [...m.tags, t] });
+  e.target.value = '';
+});
+$('#tags').addEventListener('click', (e) => {
+  const el = e.target.closest('.tag');
+  const s = view[sel];
+  if (!el || !s) return;
+  const m = mark(s);
+  setMark(s, { fav: m.fav, tags: m.tags.filter((t) => t !== el.dataset.t) });
+});
+
+window.addEventListener('keydown', (e) => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
+  if (typing) {
+    if (e.key === 'Escape') document.activeElement.blur();
+    return;
+  }
+  if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(view.length - 1, sel + 1)); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(0, sel - 1)); }
+  else if (e.key === ' ') { e.preventDefault(); $('#play').click(); }
+  else if (e.key === 'f' || e.key === 'F') { if (view[sel]) toggleFav(view[sel]); }
+  else if (e.key === 'l' || e.key === 'L') toggleLoop();
+  else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+});
+
+api.onProgress((p) => {
+  scanning = !!p;
+  if (!p) return;
+  setStatus(p.phase === 'list' ? `Procurando arquivos em ${p.name}…` : `Indexando ${p.name}: ${p.done.toLocaleString('pt-BR')} de ${p.total.toLocaleString('pt-BR')}`);
+});
+api.onChanged(async () => setLib(await api.getLib()));
+
+api.getLib().then(setLib);
+drawWave();

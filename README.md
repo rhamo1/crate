@@ -1,0 +1,52 @@
+# Crate
+
+Gerenciador de samples locais: indexa suas pastas, classifica cada sample (categoria, one-shot ou loop, BPM, tom), deixa buscar, filtrar, ouvir e arrastar direto para a DAW.
+
+O Crate só lê os arquivos. Nada é movido, renomeado ou apagado.
+
+## Como abrir
+
+### Windows
+
+- **Jeito fácil:** baixe o `Crate-…-portable.exe` e dê dois cliques. Não instala nada. Na primeira vez o Windows pode mostrar um aviso azul: clique em "Mais informações" e depois em "Executar assim mesmo".
+- **Pelo código:** instale o [Node.js LTS](https://nodejs.org), baixe esta pasta e dê dois cliques em `Abrir Crate.bat`.
+
+### Mac
+
+1. Instale o [Node.js LTS](https://nodejs.org) (é um instalador normal).
+2. Baixe esta pasta (botão verde "Code" → "Download ZIP" no GitHub) e descompacte.
+3. Dê dois cliques em `Abrir Crate.command`. Se o Mac bloquear, clique com o botão direito → "Abrir".
+
+A primeira vez demora alguns minutos porque baixa as dependências.
+
+### Linux
+
+1. Instale o Node.js LTS pelo gerenciador de pacotes da sua distro.
+2. Baixe esta pasta e, no terminal, dentro dela, rode `./run.sh`.
+
+## Como usar
+
+- **+ Adicionar pasta:** escolha onde ficam seus samples. Cada subpasta de primeiro nível vira um "pack".
+- **Clique** numa linha para ouvir. **Setas** sobem e descem, **Espaço** pausa, **L** liga o loop, **F** favorita, **/** vai para a busca.
+- **Arraste** uma linha para uma faixa da sua DAW.
+- **Botão direito** numa linha mostra o arquivo na pasta.
+- Os filtros se somam (busca + categoria + tom + BPM + pack). O botão **Limpar** zera tudo.
+- **Reindexar pastas** atualiza a biblioteca depois de adicionar ou remover arquivos.
+
+## Onde ficam os dados
+
+O índice, os favoritos e as tags ficam em um arquivo `library.json`:
+
+- no executável: na pasta de dados do usuário (`%APPDATA%\Crate` no Windows);
+- rodando pelo código: na pasta `data` ao lado do app.
+
+## Gerar executáveis
+
+```
+npm install
+npm run dist:win     # .exe portátil (rodar no Windows)
+npm run dist:mac     # .dmg (precisa ser rodado em um Mac)
+npm run dist:linux   # AppImage (rodar no Linux)
+```
+
+Os arquivos saem na pasta `dist`. Eles não são assinados, por isso o sistema mostra um aviso na primeira abertura.

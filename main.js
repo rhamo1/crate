@@ -1,0 +1,182 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, nativeImage, Menu } = require('electron');
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+const { scanFolder } = require('./scanner');
+
+// Empacotado: pasta de dados do usuário. Rodando do código: pasta "data" ao lado do app.
+const DATA_DIR = process.env.CRATE_DATA || (app.isPackaged ? app.getPath('userData') : path.join(__dirname, 'data'));
+const LIB_FILE = path.join(DATA_DIR, 'library.json');
+const MAX_READ = 200 * 1024 * 1024;
+
+let win = null;
+let state = { folders: [], samples: [], marks: {} };
+let known = new Set();
+let saveTimer = null;
+let busy = false;
+
+function loadState() {
+  try {
+    const s = JSON.parse(fs.readFileSync(LIB_FILE, 'utf8'));
+    state = { folders: s.folders || [], samples: s.samples || [], marks: s.marks || {} };
+  } catch {
+    /* primeira execução */
+  }
+  known = new Set(state.samples.map((s) => s.path));
+}
+
+async function saveNow() {
+  await fsp.mkdir(DATA_DIR, { recursive: true });
+  const tmp = LIB_FILE + '.tmp';
+  await fsp.writeFile(tmp, JSON.stringify(state));
+  await fsp.rename(tmp, LIB_FILE);
+}
+
+function saveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => saveNow().catch(() => {}), 800);
+}
+
+function progress(p) {
+  if (win && !win.isDestroyed()) win.webContents.send('scan:progress', p);
+}
+
+async function scanRoots(roots) {
+  const prev = new Map(state.samples.map((s) => [s.path, s]));
+  for (const root of roots) {
+    const name = path.basename(root);
+    if (!fs.existsSync(root)) continue; // pasta offline: mantém o que já estava indexado
+    const found = await scanFolder(root, prev, (p) => progress({ ...p, name }));
+    const seen = new Set();
+    const others = state.samples.filter((s) => s.root !== root);
+    for (const s of others) seen.add(s.path);
+    state.samples = others.concat(found.filter((s) => !seen.has(s.path)));
+  }
+  known = new Set(state.samples.map((s) => s.path));
+  await saveNow();
+  progress(null);
+}
+
+async function guarded(fn) {
+  if (busy) return state;
+  busy = true;
+  try {
+    await fn();
+  } finally {
+    busy = false;
+  }
+  return state;
+}
+
+function dragIcon() {
+  const n = 32;
+  const buf = Buffer.alloc(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4;
+      const bar = [10, 20, 14, 26, 8, 18][Math.floor(x / 5.4)] || 0;
+      const on = x % 5 < 3 && Math.abs(y - n / 2) < bar / 2;
+      buf[i] = on ? 0x4e : 0x1c; // B
+      buf[i + 1] = on ? 0xf2 : 0x1a; // G
+      buf[i + 2] = on ? 0xc6 : 0x18; // R
+      buf[i + 3] = 0xff;
+    }
+  }
+  return nativeImage.createFromBitmap(buf, { width: n, height: n });
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 560,
+    backgroundColor: '#141312',
+    title: 'Crate',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+}
+
+app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null);
+  loadState();
+  const icon = dragIcon();
+
+  ipcMain.handle('lib:get', () => state);
+
+  ipcMain.handle('lib:addFolder', async () => {
+    const r = await dialog.showOpenDialog(win, {
+      title: 'Escolha as pastas de samples',
+      properties: ['openDirectory', 'multiSelections'],
+    });
+    if (r.canceled || !r.filePaths.length) return state;
+    return guarded(async () => {
+      const fresh = r.filePaths.filter((p) => !state.folders.includes(p));
+      state.folders.push(...fresh);
+      await scanRoots(fresh);
+    });
+  });
+
+  ipcMain.handle('lib:removeFolder', (e, root) =>
+    guarded(async () => {
+      state.folders = state.folders.filter((f) => f !== root);
+      state.samples = state.samples.filter((s) => s.root !== root);
+      known = new Set(state.samples.map((s) => s.path));
+      await saveNow();
+    })
+  );
+
+  ipcMain.handle('lib:rescan', () => guarded(() => scanRoots(state.folders)));
+
+  ipcMain.handle('mark:set', (e, p, mark) => {
+    if (!known.has(p)) return;
+    if (mark && (mark.fav || (mark.tags && mark.tags.length))) {
+      state.marks[p] = { fav: !!mark.fav, tags: (mark.tags || []).map(String).slice(0, 30) };
+    } else delete state.marks[p];
+    saveSoon();
+  });
+
+  ipcMain.handle('dur:set', (e, p, dur) => {
+    if (!known.has(p) || !(dur > 0)) return;
+    const s = state.samples.find((x) => x.path === p);
+    if (s && s.dur == null) {
+      s.dur = Math.round(dur * 1000) / 1000;
+      saveSoon();
+    }
+  });
+
+  ipcMain.handle('file:read', async (e, p) => {
+    if (!known.has(p)) return null;
+    try {
+      const st = await fsp.stat(p);
+      if (st.size > MAX_READ) return null;
+      return await fsp.readFile(p);
+    } catch {
+      return null;
+    }
+  });
+
+  ipcMain.handle('file:reveal', (e, p) => {
+    if (known.has(p)) shell.showItemInFolder(p);
+  });
+
+  ipcMain.on('drag', (e, p) => {
+    if (known.has(p) && fs.existsSync(p)) e.sender.startDrag({ file: p, icon });
+  });
+
+  createWindow();
+
+  // Uso em testes: CRATE_ADD="C:\pasta" adiciona a pasta ao abrir.
+  if (process.env.CRATE_ADD && !state.folders.includes(process.env.CRATE_ADD)) {
+    state.folders.push(process.env.CRATE_ADD);
+    await scanRoots([process.env.CRATE_ADD]);
+    win.webContents.send('lib:changed');
+  }
+});
+
+app.on('window-all-closed', async () => {
+  clearTimeout(saveTimer);
+  await saveNow().catch(() => {});
+  app.quit();
+});
