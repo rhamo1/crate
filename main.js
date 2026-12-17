@@ -94,7 +94,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     backgroundColor: '#141312',
-    title: 'Crate',
+    title: 'Samples',
     icon: path.join(__dirname, 'renderer', 'logo.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });

@@ -1,7 +1,7 @@
 {
   "name": "crate",
   "productName": "Crate",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Gerenciador de samples locais",
   "main": "main.js",
   "private": true,

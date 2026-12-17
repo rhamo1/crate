@@ -702,7 +702,7 @@ api.onChanged(async () => setLib(await api.getLib()));
 
 function showUpdate(s) {
   if (!s) return;
-  const txt = { downloading: `Baixando a versão ${s.version}…`, ready: `Versão ${s.version} pronta para instalar.`, manual: `Saiu a versão ${s.version} do Crate.` }[s.status];
+  const txt = { downloading: `Baixando a versão ${s.version}…`, ready: `Versão ${s.version} pronta para instalar.`, manual: `Saiu a versão ${s.version} .` }[s.status];
   const btn = { ready: 'Reiniciar e atualizar', manual: 'Baixar' }[s.status];
   if (!txt) return;
   $('#upd').hidden = false;
