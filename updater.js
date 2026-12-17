@@ -25,7 +25,8 @@ function setupUpdates(getWin) {
 
   if (!app.isPackaged) return;
 
-  if (process.env.PORTABLE_EXECUTABLE_FILE) {
+  // Fora do Windows (e no portátil) não há instalação automática: só o aviso.
+  if (process.env.PORTABLE_EXECUTABLE_FILE || process.platform !== 'win32') {
     ipcMain.handle('update:act', () => shell.openExternal(RELEASES));
     net
       .fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
