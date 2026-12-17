@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win portable",
-    "dist:mac": "electron-builder --mac dmg",
+    "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux AppImage"
   },
   "devDependencies": {
@@ -22,7 +22,13 @@
     "directories": { "output": "dist" },
     "win": { "target": "portable", "signAndEditExecutable": false },
     "portable": { "artifactName": "Crate-${version}-portable.exe" },
-    "mac": { "category": "public.app-category.music", "target": "dmg" },
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [{ "target": "dmg", "arch": "universal" }],
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "dmg": { "artifactName": "Crate-${version}-mac.dmg" },
     "linux": { "category": "Audio", "target": "AppImage" }
   }
 }
