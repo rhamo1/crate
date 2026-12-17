@@ -22,6 +22,8 @@ O Crate só lê os seus arquivos. Nada é movido, renomeado ou apagado; a única
 
 Nos dois jeitos o Mac precisa ter o macOS 12 (Monterey) ou mais novo.
 
+- **Mac Intel antigo** (macOS 10.13 High Sierra até o 11 Big Sur): na página [Releases](../../releases/latest), baixe o `Crate-…-mac-intel-antigo.dmg`. A instalação é igual à do GIF; em macOS mais antigo o aviso da primeira vez se resolve clicando no Crate com o botão direito → "Abrir". Essa versão usa um motor mais antigo e não recebe atualizações de segurança dele, então use só se o Mac não aceitar a versão normal.
+
 ### Linux
 
 1. Instale o Node.js LTS pelo gerenciador de pacotes da sua distro.
@@ -64,6 +66,7 @@ O índice, os favoritos e as tags ficam em um arquivo `library.json`:
 npm install
 npm run dist:win     # .exe portátil (rodar no Windows)
 npm run dist:mac     # .dmg universal, Apple e Intel (precisa ser rodado em um Mac)
+npm run dist:mac-antigo  # .dmg para Mac Intel com macOS 10.13 a 11 (Electron 26)
 npm run dist:linux   # AppImage (rodar no Linux)
 ```
 
