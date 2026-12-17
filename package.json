@@ -8,7 +8,8 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win --publish never",
-    "dist:mac": "electron-builder --mac dmg",
+    "dist:mac": "electron-builder --mac",
+    "dist:mac-antigo": "electron-builder --mac dmg --x64 -c.electronVersion=26.6.10 -c.directories.output=dist-antigo -c.dmg.artifactName='Crate-${version}-mac-intel-antigo.dmg'",
     "dist:linux": "electron-builder --linux AppImage"
   },
   "devDependencies": {
@@ -42,7 +43,14 @@
     },
     "mac": {
       "category": "public.app-category.music",
-      "target": "dmg",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
       "icon": "build/icon.png"
     },
     "linux": {
@@ -62,7 +70,10 @@
         "owner": "rhamo1",
         "repo": "crate"
       }
-    ]
+    ],
+    "dmg": {
+      "artifactName": "Crate-${version}-mac.dmg"
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
