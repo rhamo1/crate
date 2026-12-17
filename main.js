@@ -161,6 +161,36 @@ app.whenReady().then(async () => {
     if (known.has(p)) shell.showItemInFolder(p);
   });
 
+  // Salva a mistura de camadas como um WAV novo. É o único ponto em que o app grava áudio.
+  ipcMain.handle('layer:save', async (e, name, bytes, firstPath) => {
+    const src = state.samples.find((s) => s.path === firstPath);
+    if (!src || !bytes || !bytes.length) return null;
+    const dir = path.join(src.root, 'Crate Layers');
+    let made = false;
+    if (!fs.existsSync(dir)) {
+      try { await fsp.mkdir(dir); made = true; } catch { /* sem permissão: usa a raiz */ }
+    }
+    const safe = String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().slice(0, 100) || 'layer';
+    const r = await dialog.showSaveDialog(win, {
+      title: 'Salvar sample mesclado',
+      defaultPath: path.join(fs.existsSync(dir) ? dir : src.root, safe + '.wav'),
+      filters: [{ name: 'WAV', extensions: ['wav'] }],
+    });
+    if (r.canceled || !r.filePath) {
+      if (made) await fsp.rmdir(dir).catch(() => {});
+      return null;
+    }
+    await fsp.writeFile(r.filePath, Buffer.from(bytes));
+    if (made && path.dirname(r.filePath) !== dir) await fsp.rmdir(dir).catch(() => {});
+    const saved = path.resolve(r.filePath);
+    const root = state.folders.find((f) => saved.startsWith(path.resolve(f) + path.sep));
+    if (root && !busy) {
+      busy = true;
+      try { await scanRoots([root]); } finally { busy = false; }
+    }
+    return { path: r.filePath, state };
+  });
+
   ipcMain.on('drag', (e, p) => {
     if (known.has(p) && fs.existsSync(p)) e.sender.startDrag({ file: p, icon });
   });
@@ -168,9 +198,10 @@ app.whenReady().then(async () => {
   createWindow();
 
   // Uso em testes: CRATE_ADD="C:\pasta" adiciona a pasta ao abrir.
-  if (process.env.CRATE_ADD && !state.folders.includes(process.env.CRATE_ADD)) {
-    state.folders.push(process.env.CRATE_ADD);
-    await scanRoots([process.env.CRATE_ADD]);
+  const extra = process.env.CRATE_ADD && path.resolve(process.env.CRATE_ADD);
+  if (extra && !state.folders.includes(extra)) {
+    state.folders.push(extra);
+    await scanRoots([extra]);
     win.webContents.send('lib:changed');
   }
 });

@@ -125,7 +125,7 @@ function drawRows() {
     const m = mark(s);
     h +=
       `<div class="row${i === sel ? ' on' : ''}" data-i="${i}" draggable="true" style="top:${i * RH}px">` +
-      `<button class="fav${m.fav ? ' on' : ''}" title="Favoritar">♥</button>` +
+      `<span class="acts"><button class="fav${m.fav ? ' on' : ''}" title="Favoritar">♥</button><button class="lay" title="Adicionar às camadas">+</button></span>` +
       `<span class="nm" title="${esc(s.path)}">${esc(s.name)}<em>.${s.ext}</em>${m.tags.map((t) => `<b>${esc(t)}</b>`).join('')}</span>` +
       `<span class="d">${esc(s.pack)}</span>` +
       `<span class="ct">${CAT_LABEL[s.cat] || '—'}</span>` +
@@ -340,6 +340,124 @@ function toggleFav(s) {
   setMark(s, { fav: !m.fav, tags: m.tags });
 }
 
+/* ---------- camadas: empilhar samples e exportar a mistura ---------- */
+const layers = []; // { s, buf, gain }
+const MAX_LAYERS = 8;
+
+async function addLayer(s) {
+  if (layers.some((l) => l.s.path === s.path)) return;
+  if (layers.length >= MAX_LAYERS) { setStatus(`Máximo de ${MAX_LAYERS} camadas.`); return; }
+  ensureCtx();
+  try {
+    const buf = await loadBuf(s);
+    layers.push({ s, buf, gain: 1 });
+    drawStack();
+  } catch {
+    setStatus(`Não consegui abrir "${s.name}" para usar como camada.`);
+  }
+}
+
+function drawStack() {
+  $('#stack').hidden = !layers.length;
+  $('#stackItems').innerHTML = layers
+    .map((l, i) =>
+      `<div class="ly" data-i="${i}"><span class="n" title="${esc(l.s.path)}">${esc(l.s.name)}</span>` +
+      `<input type="range" min="0" max="1.5" step="0.01" value="${l.gain}" title="Volume desta camada">` +
+      `<button class="x" title="Remover camada">✕</button></div>`)
+    .join('');
+  drawRows();
+}
+
+// Soma as camadas (todas já estão na taxa de amostragem do contexto) e evita clipping.
+function mixLayers() {
+  const len = Math.max(...layers.map((l) => l.buf.length));
+  const out = ctx.createBuffer(2, len, ctx.sampleRate);
+  let peak = 0;
+  for (let c = 0; c < 2; c++) {
+    const o = out.getChannelData(c);
+    for (const l of layers) {
+      const d = l.buf.getChannelData(Math.min(c, l.buf.numberOfChannels - 1));
+      const gn = l.gain;
+      for (let i = 0; i < d.length; i++) o[i] += d[i] * gn;
+    }
+    for (let i = 0; i < len; i++) {
+      const a = o[i] < 0 ? -o[i] : o[i];
+      if (a > peak) peak = a;
+    }
+  }
+  if (peak > 0.98) {
+    const k = 0.98 / peak;
+    for (let c = 0; c < 2; c++) {
+      const o = out.getChannelData(c);
+      for (let i = 0; i < len; i++) o[i] *= k;
+    }
+  }
+  return out;
+}
+
+function wav24(buf) {
+  const ch = buf.numberOfChannels;
+  const n = buf.length;
+  const bytes = new Uint8Array(44 + n * ch * 3);
+  const v = new DataView(bytes.buffer);
+  const str = (p, t) => { for (let i = 0; i < t.length; i++) bytes[p + i] = t.charCodeAt(i); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 3, true); str(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, buf.sampleRate, true); v.setUint32(28, buf.sampleRate * ch * 3, true);
+  v.setUint16(32, ch * 3, true); v.setUint16(34, 24, true);
+  str(36, 'data'); v.setUint32(40, n * ch * 3, true);
+  const data = [];
+  for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+  let p = 44;
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < ch; c++) {
+      const x = data[c][i];
+      let q = Math.round((x > 1 ? 1 : x < -1 ? -1 : x) * 8388607);
+      if (q < 0) q += 16777216;
+      bytes[p++] = q & 255; bytes[p++] = (q >> 8) & 255; bytes[p++] = (q >> 16) & 255;
+    }
+  }
+  return bytes;
+}
+
+function playMix() {
+  if (!layers.length) return;
+  ensureCtx();
+  if (ctx.state === 'suspended') ctx.resume();
+  token++;
+  stopNode();
+  playing = false;
+  offset = 0;
+  cur = { s: null, buf: mixLayers(), peaks: null, w: 0 };
+  $('#pname').textContent = `Mistura de ${layers.length} camada${layers.length > 1 ? 's' : ''}`;
+  $('#pmeta').textContent = layers.map((l) => l.s.name).join(' + ');
+  play();
+}
+
+async function saveMix() {
+  if (!layers.length) return;
+  const mix = mixLayers();
+  const name = layers.map((l) => l.s.name).join(' + ').slice(0, 90);
+  setStatus('Salvando a mistura…');
+  const res = await api.saveLayer(name, wav24(mix), layers[0].s.path);
+  if (!res) { apply(true); return; }
+  setLib(res.state);
+  setStatus(`Mistura salva em ${res.path}`);
+}
+
+$('#stackItems').addEventListener('input', (e) => {
+  const el = e.target.closest('.ly');
+  if (el) layers[+el.dataset.i].gain = +e.target.value;
+});
+$('#stackItems').addEventListener('click', (e) => {
+  const el = e.target.closest('.ly');
+  if (el && e.target.closest('.x')) { layers.splice(+el.dataset.i, 1); drawStack(); }
+});
+$('#mixPlay').addEventListener('click', playMix);
+$('#mixSave').addEventListener('click', saveMix);
+$('#mixClear').addEventListener('click', () => { layers.length = 0; drawStack(); });
+$('#layb').addEventListener('click', () => { if (view[sel]) addLayer(view[sel]); });
+
 /* ---------- eventos ---------- */
 list.addEventListener('scroll', drawRows);
 window.addEventListener('resize', () => { drawRows(); drawWave(); });
@@ -349,6 +467,7 @@ inner.addEventListener('click', (e) => {
   if (!r) return;
   const i = +r.dataset.i;
   if (e.target.closest('.fav')) toggleFav(view[i]);
+  else if (e.target.closest('.lay')) addLayer(view[i]);
   else select(i);
 });
 inner.addEventListener('contextmenu', (e) => {
@@ -466,6 +585,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === ' ') { e.preventDefault(); $('#play').click(); }
   else if (e.key === 'f' || e.key === 'F') { if (view[sel]) toggleFav(view[sel]); }
   else if (e.key === 'l' || e.key === 'L') toggleLoop();
+  else if (e.key === 'm' || e.key === 'M') { if (view[sel]) addLayer(view[sel]); }
   else if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
 });
 

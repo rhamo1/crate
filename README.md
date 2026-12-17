@@ -2,7 +2,7 @@
 
 Gerenciador de samples locais: indexa suas pastas, classifica cada sample (categoria, one-shot ou loop, BPM, tom), deixa buscar, filtrar, ouvir e arrastar direto para a DAW.
 
-O Crate só lê os arquivos. Nada é movido, renomeado ou apagado.
+O Crate só lê os seus arquivos. Nada é movido, renomeado ou apagado; a única coisa que ele grava é o WAV novo quando você exporta uma mistura de camadas.
 
 ## Como abrir
 
@@ -30,6 +30,7 @@ A primeira vez demora alguns minutos porque baixa as dependências.
 - **Clique** numa linha para ouvir. **Setas** sobem e descem, **Espaço** pausa, **L** liga o loop, **F** favorita, **/** vai para a busca.
 - **Arraste** uma linha para uma faixa da sua DAW.
 - **Botão direito** numa linha mostra o arquivo na pasta.
+- **Camadas:** clique no **+** de uma linha (ou tecla **M**) para empilhar até 8 samples. Ajuste o volume de cada camada, ouça a mistura e use **Exportar WAV** para salvar um sample novo (por padrão na pasta `Crate Layers`, que entra na biblioteca).
 - Os filtros se somam (busca + categoria + tom + BPM + pack). O botão **Limpar** zera tudo.
 - **Reindexar pastas** atualiza a biblioteca depois de adicionar ou remover arquivos.
 
